@@ -1,4 +1,5 @@
 import type { Request, RequestHandler } from "express";
+import { Role } from "../models/index.ts";
 import type { Database } from "../services/database.ts";
 import { findSessionUser } from "../services/session.ts";
 
@@ -22,3 +23,11 @@ export function requireAuth(db: Database): RequestHandler {
     next();
   };
 }
+
+export const requireAdmin: RequestHandler = (_request, response, next) => {
+  if (response.locals.user.role !== Role.ADMIN) {
+    response.status(403).json({ error: "Réservé aux administrateurs" });
+    return;
+  }
+  next();
+};

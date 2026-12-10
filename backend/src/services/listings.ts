@@ -58,6 +58,17 @@ function checkNotSuspended(user: User) {
   if (user.suspended) throw new ListingError("Votre compte vendeur est suspendu", 403);
 }
 
+// Valide les seuls champs présents ; tout autre champ (id, vendeur...) est ignoré
+function parseFields(input: Record<string, unknown>) {
+  const changes: ListingChanges = {};
+  if (input.category !== undefined) changes.category = validators.category(input.category);
+  if (input.title !== undefined) changes.title = validators.title(input.title);
+  if (input.description !== undefined) changes.description = validators.description(input.description);
+  if (input.price !== undefined) changes.price = validators.price(input.price);
+  if (input.condition !== undefined) changes.condition = validators.condition(input.condition);
+  return changes;
+}
+
 export async function publishListing(db: Database, user: User, input: Record<keyof ListingFields, unknown>) {
   checkNotSuspended(user);
   const fields: ListingFields = {
@@ -81,12 +92,7 @@ export async function editListing(db: Database, user: User, id: string, input: R
   const listing = (await ownListings(db, user)).find((l) => l.id === id);
   if (!listing) throw new ListingError("Annonce introuvable", 404);
 
-  const changes: ListingChanges = {};
-  if (input.category !== undefined) changes.category = validators.category(input.category);
-  if (input.title !== undefined) changes.title = validators.title(input.title);
-  if (input.description !== undefined) changes.description = validators.description(input.description);
-  if (input.price !== undefined) changes.price = validators.price(input.price);
-  if (input.condition !== undefined) changes.condition = validators.condition(input.condition);
+  const changes = parseFields(input);
   if (input.status !== undefined) {
     changes.status = oneOf(Status, input.status, "Statut");
     if (changes.status === Status.REMOVED) throw new ListingError("Statut invalide");
@@ -95,4 +101,14 @@ export async function editListing(db: Database, user: User, id: string, input: R
     }
   }
   return (await db.updateListing(id, changes))!;
+}
+
+/** Toute annonce, tout statut ; retirer = statut "Retiré" */
+export async function adminEditListing(db: Database, id: string, input: Record<string, unknown>) {
+  const changes = parseFields(input);
+  if (input.status !== undefined) changes.status = oneOf(Status, input.status, "Statut");
+
+  const listing = await db.updateListing(id, changes);
+  if (!listing) throw new ListingError("Annonce introuvable", 404);
+  return listing;
 }
