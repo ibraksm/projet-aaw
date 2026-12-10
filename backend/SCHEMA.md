@@ -30,7 +30,7 @@ Un onglet par table, en-têtes en ligne 1. L'ordre des colonnes compte.
 
 | Colonne | Contenu |
 | --- | --- |
-| `token` | token de session |
+| `token` | empreinte SHA-256 du token de session (le token lui-même n'est que dans le cookie) |
 | `userId` | `Users.id` |
 | `expiresAt` | date ISO 8601 d'expiration |
 

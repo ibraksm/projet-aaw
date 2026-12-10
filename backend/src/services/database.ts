@@ -1,8 +1,8 @@
 import { randomUUID } from "node:crypto";
-import { Role, Status } from "../models";
-import type { Category, Condition, Listing, Session, User } from "../models";
-import { googleSheetStore } from "./spreadsheet";
-import type { Cell, SheetStore } from "./spreadsheet";
+import { Role, Status } from "../models/index.ts";
+import type { Category, Condition, Listing, Session, User } from "../models/index.ts";
+import { googleSheetStore } from "./spreadsheet.ts";
+import type { Cell, SheetStore } from "./spreadsheet.ts";
 
 const text = (cell: Cell | undefined) => String(cell ?? "");
 
@@ -93,11 +93,15 @@ export function createDatabase(store: SheetStore) {
     createSession: (session: Session) => insert(sessions, session),
     getValidSession: async (token: string) =>
       (await all(sessions)).find((s) => s.token === token && Date.parse(s.expiresAt) > Date.now()),
+    revokeSession: (token: string) =>
+      patch(sessions, (s) => s.token === token, { expiresAt: new Date(0).toISOString() }),
     revokeSessions: async (userId: string) => {
       const active = (s: Session) => s.userId === userId && Date.parse(s.expiresAt) > Date.now();
       while (await patch(sessions, active, { expiresAt: new Date(0).toISOString() }));
     },
   };
 }
+
+export type Database = ReturnType<typeof createDatabase>;
 
 export const db = createDatabase(googleSheetStore);

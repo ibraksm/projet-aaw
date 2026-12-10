@@ -1,17 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createDatabase } from "../src/services/database";
-import type { Cell, SheetStore } from "../src/services/spreadsheet";
-import { Category, Condition, Status } from "../src/models";
-
-function fakeStore(tables: Record<string, Cell[][]> = {}): SheetStore {
-  const rows = (table: string) => (tables[table] ??= []);
-  return {
-    read: async (table) => rows(table).map((row) => [...row]),
-    append: async (table, row) => void rows(table).push(row),
-    update: async (table, index, row) => void (rows(table)[index] = row),
-  };
-}
+import { createDatabase } from "../src/services/database.ts";
+import { Category, Condition, Status } from "../src/models/index.ts";
+import { fakeStore } from "./fakeStore.ts";
 
 test("Users : une ligne sans les nouvelles colonnes reste lisible", async () => {
   const db = createDatabase(fakeStore({ Users: [[0, "alice", "ADMIN"]] }));
