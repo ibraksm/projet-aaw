@@ -3,49 +3,12 @@ import dotenv from "dotenv";
 
 dotenv.config();
 
-enum Table {
-  Users = "Users",
-  Listings = "Listings"
-}
+export type Cell = string | number | boolean;
 
-enum Role {
-  ADMIN = "ADMIN",
-  USER = "USER"
-}
-
-interface User {
-  id: number,
-  username: string
-  role: Role
-}
-
-enum Category {
-  Books = "Livres",
-  Furnitures = "Meubles"
-}
-
-enum Condition {
-  NEW = "Neuf",
-  VERY_GOOD = "Très bon",
-  GOOD = "Bon",
-  FAIR = "Satisfaisant",
-  REFURBISHED = "Reconditionné",
-  FOR_PARTS = "Pour pièces"
-}
-
-enum Status {
-  SOLD = "Vendu",
-  AVAILABLE = "Disponible",
-  PAUSED = "En pause"
-}
-
-interface Listing {
-  id: number,
-  category: Category,
-  title: string,
-  description: string,
-  condition: Condition,
-  status: Status
+export interface SheetStore {
+  read(table: string): Promise<Cell[][]>;
+  append(table: string, row: Cell[]): Promise<void>;
+  update(table: string, index: number, row: Cell[]): Promise<void>;
 }
 
 const sheets = google.sheets({
@@ -55,21 +18,35 @@ const sheets = google.sheets({
   })
 });
 
-export async function getUsers(): Promise<User[]> {
-  const response = await sheets.spreadsheets.values.get({
-    spreadsheetId: process.env.GOOGLE_SHEET_ID!,
-    range: `'${Table.Users}'!A2:C`,
-  });
+const spreadsheetId = () => process.env.GOOGLE_SHEET_ID!;
 
-  const rows = response.data.values;
+const valueInputOption = "RAW";
 
-  if (!rows || rows.length === 0) {
-    return [];
-  }
+export const googleSheetStore: SheetStore = {
+  async read(table) {
+    const response = await sheets.spreadsheets.values.get({
+      spreadsheetId: spreadsheetId(),
+      range: `'${table}'!A2:Z`,
+      valueRenderOption: "UNFORMATTED_VALUE",
+    });
+    return response.data.values ?? [];
+  },
 
-  return rows.map((row) => ({
-    id: Number(row[0]),
-    username: row[1],
-    role: row[2] as Role
-  }));
-}
+  async append(table, row) {
+    await sheets.spreadsheets.values.append({
+      spreadsheetId: spreadsheetId(),
+      range: `'${table}'!A1`,
+      valueInputOption,
+      requestBody: { values: [row] },
+    });
+  },
+
+  async update(table, index, row) {
+    await sheets.spreadsheets.values.update({
+      spreadsheetId: spreadsheetId(),
+      range: `'${table}'!A${index + 2}`, // +1 pour l'en-tête, +1 car A1 commence à 1
+      valueInputOption,
+      requestBody: { values: [row] },
+    });
+  },
+};
