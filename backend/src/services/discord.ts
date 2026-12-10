@@ -1,6 +1,6 @@
 const API = "https://discord.com/api";
 
-function env(name: string): string {
+export function env(name: string): string {
   const value = process.env[name];
   if (!value) throw new Error(`Variable d'environnement manquante : ${name}`);
   return value;

@@ -7,6 +7,7 @@ import { useEffect, useState } from 'react';
 import { fetchCurrentUser, logOut } from './auth';
 import type { User } from './auth';
 import AuthCallback from './pages/AuthCallback';
+import EditListings from './pages/EditListings';
 
 function App() {
   const [user, setUser] = useState<User | null>(null);
@@ -27,6 +28,7 @@ function App() {
         <h1>Troc et vente entre étudiants</h1>
         <Link to="/">Accueil</Link>
         <ListingsLink />
+        {user && <Link to="/modifier">Modifier</Link>}
         {user ? (
           <div>
             <span>{user.username} </span>
@@ -37,6 +39,7 @@ function App() {
         )}
       </nav>
       <Routes>
+        <Route path="/modifier" element={<EditListings key={user?.id} />} />
         <Route path="/auth/callback" element={<AuthCallback onLogin={setUser} />} />
       </Routes>
     </>

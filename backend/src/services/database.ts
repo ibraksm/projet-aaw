@@ -50,6 +50,8 @@ const sessions: Mapping<Session> = {
   toRow: (s) => [s.token, s.userId, s.expiresAt],
 };
 
+const isLive = (s: Session) => Date.parse(s.expiresAt) > Date.now();
+
 export function createDatabase(store: SheetStore) {
   async function all<T>(table: Mapping<T>): Promise<T[]> {
     const rows = await store.read(table.name);
@@ -92,11 +94,13 @@ export function createDatabase(store: SheetStore) {
 
     createSession: (session: Session) => insert(sessions, session),
     getValidSession: async (token: string) =>
-      (await all(sessions)).find((s) => s.token === token && Date.parse(s.expiresAt) > Date.now()),
+      (await all(sessions)).find((s) => s.token === token && isLive(s)),
+    hasActiveSession: async (userId: string) =>
+      (await all(sessions)).some((s) => s.userId === userId && isLive(s)),
     revokeSession: (token: string) =>
       patch(sessions, (s) => s.token === token, { expiresAt: new Date(0).toISOString() }),
     revokeSessions: async (userId: string) => {
-      const active = (s: Session) => s.userId === userId && Date.parse(s.expiresAt) > Date.now();
+      const active = (s: Session) => s.userId === userId && isLive(s);
       while (await patch(sessions, active, { expiresAt: new Date(0).toISOString() }));
     },
   };

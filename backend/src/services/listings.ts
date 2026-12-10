@@ -1,0 +1,98 @@
+// Règles métier, communes au site et au bot.
+import { Category, Condition, Status } from "../models/index.ts";
+import type { Listing, User } from "../models/index.ts";
+import type { Database } from "./database.ts";
+
+export class ListingError extends Error {
+  readonly status: number;
+  constructor(message: string, status = 400) {
+    super(message);
+    this.status = status;
+  }
+}
+
+export type ListingFields = Pick<Listing, "category" | "title" | "description" | "price" | "condition">;
+export type ListingChanges = Partial<ListingFields & Pick<Listing, "status">>;
+
+const limit = (name: string) => (process.env[name] ? Number(process.env[name]) : Infinity);
+
+function oneOf<T extends string>(values: Record<string, T>, value: unknown, label: string): T {
+  if (!Object.values(values).includes(value as T)) throw new ListingError(`${label} invalide`);
+  return value as T;
+}
+
+function text(value: unknown, label: string, max: number, required: boolean): string {
+  if (typeof value !== "string") throw new ListingError(`${label} invalide`);
+  const trimmed = value.trim();
+  if (required && !trimmed) throw new ListingError(`${label} obligatoire`);
+  if (trimmed.length > max) throw new ListingError(`${label} : ${max} caractères au maximum`);
+  return trimmed;
+}
+
+function price(value: unknown): number {
+  if (typeof value !== "number" || !Number.isFinite(value) || value < 0) {
+    throw new ListingError("Prix invalide");
+  }
+  if (value > limit("MAX_PRICE")) throw new ListingError(`Prix maximum : ${limit("MAX_PRICE")} €`);
+  return value;
+}
+
+const validators = {
+  category: (v: unknown) => oneOf(Category, v, "Catégorie"),
+  title: (v: unknown) => text(v, "Objet", 100, true),
+  description: (v: unknown) => text(v, "Description", 1000, false),
+  price,
+  condition: (v: unknown) => oneOf(Condition, v, "État"),
+};
+
+async function checkActiveLimit(db: Database, sellerId: string) {
+  const active = (await db.getListings()).filter(
+    (l) => l.sellerId === sellerId && l.status === Status.AVAILABLE,
+  );
+  if (active.length >= limit("MAX_ACTIVE_LISTINGS")) {
+    throw new ListingError(`Maximum ${limit("MAX_ACTIVE_LISTINGS")} annonces disponibles par personne`);
+  }
+}
+
+function checkNotSuspended(user: User) {
+  if (user.suspended) throw new ListingError("Votre compte vendeur est suspendu", 403);
+}
+
+export async function publishListing(db: Database, user: User, input: Record<keyof ListingFields, unknown>) {
+  checkNotSuspended(user);
+  const fields: ListingFields = {
+    category: validators.category(input.category),
+    title: validators.title(input.title),
+    description: validators.description(input.description),
+    price: validators.price(input.price),
+    condition: validators.condition(input.condition),
+  };
+  await checkActiveLimit(db, user.id);
+  return db.createListing({ ...fields, sellerId: user.id });
+}
+
+export async function ownListings(db: Database, user: User) {
+  return (await db.getListings()).filter((l) => l.sellerId === user.id && l.status !== Status.REMOVED);
+}
+
+export async function editListing(db: Database, user: User, id: string, input: Record<string, unknown>) {
+  checkNotSuspended(user);
+  // Une annonce d'autrui est traitée comme inexistante
+  const listing = (await ownListings(db, user)).find((l) => l.id === id);
+  if (!listing) throw new ListingError("Annonce introuvable", 404);
+
+  const changes: ListingChanges = {};
+  if (input.category !== undefined) changes.category = validators.category(input.category);
+  if (input.title !== undefined) changes.title = validators.title(input.title);
+  if (input.description !== undefined) changes.description = validators.description(input.description);
+  if (input.price !== undefined) changes.price = validators.price(input.price);
+  if (input.condition !== undefined) changes.condition = validators.condition(input.condition);
+  if (input.status !== undefined) {
+    changes.status = oneOf(Status, input.status, "Statut");
+    if (changes.status === Status.REMOVED) throw new ListingError("Statut invalide");
+    if (changes.status === Status.AVAILABLE && listing.status !== Status.AVAILABLE) {
+      await checkActiveLimit(db, user.id);
+    }
+  }
+  return (await db.updateListing(id, changes))!;
+}

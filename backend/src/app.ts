@@ -1,5 +1,6 @@
 import express from 'express';
 import { createAuthRouter } from './routes/auth.ts';
+import { createMyListingsRouter } from './routes/myListings.ts';
 import { db } from './services/database.ts';
 
 const app = express();
@@ -11,5 +12,6 @@ app.get('/api/health', (_request, response) => {
 });
 
 app.use('/api/auth', createAuthRouter(db));
+app.use('/api/my/annonces', createMyListingsRouter(db));
 
 export default app;
