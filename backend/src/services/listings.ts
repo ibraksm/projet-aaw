@@ -14,7 +14,15 @@ export class ListingError extends Error {
 export type ListingFields = Pick<Listing, "category" | "title" | "description" | "price" | "condition">;
 export type ListingChanges = Partial<ListingFields & Pick<Listing, "status">>;
 
-const limit = (name: string) => (process.env[name] ? Number(process.env[name]) : Infinity);
+function limit(name: "MAX_PRICE" | "MAX_ACTIVE_LISTINGS") {
+  const raw = process.env[name];
+  const value = Number(raw);
+  if (!raw?.trim() || !Number.isFinite(value) || value < 0 ||
+      (name === "MAX_ACTIVE_LISTINGS" && !Number.isSafeInteger(value))) {
+    throw new ListingError("Règles de publication non configurées", 503);
+  }
+  return value;
+}
 
 function oneOf<T extends string>(values: Record<string, T>, value: unknown, label: string): T {
   if (!Object.values(values).includes(value as T)) throw new ListingError(`${label} invalide`);
@@ -33,7 +41,8 @@ function price(value: unknown): number {
   if (typeof value !== "number" || !Number.isFinite(value) || value < 0) {
     throw new ListingError("Prix invalide");
   }
-  if (value > limit("MAX_PRICE")) throw new ListingError(`Prix maximum : ${limit("MAX_PRICE")} €`);
+  const max = limit("MAX_PRICE");
+  if (value > max) throw new ListingError(`Prix maximum : ${max} €`);
   return value;
 }
 
@@ -46,11 +55,12 @@ const validators = {
 };
 
 async function checkActiveLimit(db: Database, sellerId: string) {
+  const max = limit("MAX_ACTIVE_LISTINGS");
   const active = (await db.getListings()).filter(
     (l) => l.sellerId === sellerId && l.status === Status.AVAILABLE,
   );
-  if (active.length >= limit("MAX_ACTIVE_LISTINGS")) {
-    throw new ListingError(`Maximum ${limit("MAX_ACTIVE_LISTINGS")} annonces disponibles par personne`);
+  if (active.length >= max) {
+    throw new ListingError(`Maximum ${max} annonces disponibles par personne`);
   }
 }
 
@@ -127,6 +137,14 @@ export async function editListing(db: Database, user: User, id: string, input: R
     }
   }
   return (await db.updateListing(id, changes))!;
+}
+
+export async function removeOwnListing(db: Database, user: User, id: string) {
+  const listing = await db.getListingById(id);
+  if (listing?.sellerId !== user.id || listing.status === Status.REMOVED) {
+    throw new ListingError("Annonce introuvable", 404);
+  }
+  await db.updateListing(id, { status: Status.REMOVED });
 }
 
 /** Toute annonce, tout statut ; retirer = statut "Retiré" */

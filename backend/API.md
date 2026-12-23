@@ -16,6 +16,8 @@ Session : cookie `session` posé à la connexion. Erreurs : `{ "error": "message
 | Route | Effet |
 | --- | --- |
 | `GET /api/my/annonces` | mes annonces, sauf les retirées |
+| `POST /api/my/annonces` | publie une annonce avec `category`, `title`, `description`, `price`, `condition` (201) |
+| `DELETE /api/my/annonces/:id` | retire une annonce du vendeur connecté (204) |
 | `PATCH /api/my/annonces/:id` | modifie `title`, `description`, `price`, `category`, `condition`, `status` |
 
 ## Administration (rôle `ADMIN`, sinon 403)
