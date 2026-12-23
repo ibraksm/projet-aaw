@@ -105,8 +105,17 @@ export async function filterListings(db: Database, query: Record<string, unknown
   );
 }
 
+// Le quota et la mise à jour du tableur doivent passer ensemble, sur le site comme sur le bot.
+const writesByDatabase = new WeakMap<Database, Promise<unknown>>();
+
+function runListingWrite<T>(db: Database, write: () => Promise<T>): Promise<T> {
+  const previous = writesByDatabase.get(db) ?? Promise.resolve();
+  const next = previous.catch(() => undefined).then(write);
+  writesByDatabase.set(db, next);
+  return next;
+}
+
 export async function publishListing(db: Database, user: User, input: Record<keyof ListingFields, unknown>) {
-  checkNotSuspended(user);
   const fields: ListingFields = {
     category: validators.category(input.category),
     title: validators.title(input.title),
@@ -114,8 +123,13 @@ export async function publishListing(db: Database, user: User, input: Record<key
     price: validators.price(input.price),
     condition: validators.condition(input.condition),
   };
-  await checkActiveLimit(db, user.id);
-  return db.createListing({ ...fields, sellerId: user.id });
+  return runListingWrite(db, async () => {
+    const seller = await db.getUserById(user.id);
+    if (!seller) throw new ListingError("Vendeur introuvable", 404);
+    checkNotSuspended(seller);
+    await checkActiveLimit(db, seller.id);
+    return db.createListing({ ...fields, sellerId: seller.id });
+  });
 }
 
 export async function ownListings(db: Database, user: User) {
@@ -123,28 +137,38 @@ export async function ownListings(db: Database, user: User) {
 }
 
 export async function editListing(db: Database, user: User, id: string, input: Record<string, unknown>) {
-  checkNotSuspended(user);
-  // Une annonce d'autrui est traitée comme inexistante
-  const listing = (await ownListings(db, user)).find((l) => l.id === id);
-  if (!listing) throw new ListingError("Annonce introuvable", 404);
+  return runListingWrite(db, async () => {
+    const seller = await db.getUserById(user.id);
+    if (!seller) throw new ListingError("Vendeur introuvable", 404);
+    checkNotSuspended(seller);
+    // Une annonce d'autrui est traitée comme inexistante
+    const listing = (await ownListings(db, user)).find((l) => l.id === id);
+    if (!listing) throw new ListingError("Annonce introuvable", 404);
 
-  const changes = parseFields(input);
-  if (input.status !== undefined) {
-    changes.status = oneOf(Status, input.status, "Statut");
-    if (changes.status === Status.REMOVED) throw new ListingError("Statut invalide");
-    if (changes.status === Status.AVAILABLE && listing.status !== Status.AVAILABLE) {
-      await checkActiveLimit(db, user.id);
+    const changes = parseFields(input);
+    if (input.status !== undefined) {
+      changes.status = oneOf(Status, input.status, "Statut");
+      if (changes.status === Status.REMOVED) throw new ListingError("Statut invalide");
+      if (changes.status === Status.AVAILABLE && listing.status !== Status.AVAILABLE) {
+        await checkActiveLimit(db, user.id);
+      }
     }
-  }
-  return (await db.updateListing(id, changes))!;
+    return (await db.updateListing(id, changes))!;
+  });
 }
 
 export async function removeOwnListing(db: Database, user: User, id: string) {
-  const listing = await db.getListingById(id);
-  if (listing?.sellerId !== user.id || listing.status === Status.REMOVED) {
-    throw new ListingError("Annonce introuvable", 404);
-  }
-  await db.updateListing(id, { status: Status.REMOVED });
+  return runListingWrite(db, async () => {
+    const listing = await db.getListingById(id);
+    if (listing?.sellerId !== user.id || listing.status === Status.REMOVED) {
+      throw new ListingError("Annonce introuvable", 404);
+    }
+    await db.updateListing(id, { status: Status.REMOVED });
+  });
+}
+
+export async function setSellerSuspension(db: Database, id: string, suspended: boolean) {
+  return runListingWrite(db, () => db.updateUser(id, { suspended }));
 }
 
 /** Toute annonce, tout statut ; retirer = statut "Retiré" */
@@ -152,7 +176,12 @@ export async function adminEditListing(db: Database, id: string, input: Record<s
   const changes = parseFields(input);
   if (input.status !== undefined) changes.status = oneOf(Status, input.status, "Statut");
 
-  const listing = await db.updateListing(id, changes);
-  if (!listing) throw new ListingError("Annonce introuvable", 404);
-  return listing;
+  return runListingWrite(db, async () => {
+    const listing = await db.getListingById(id);
+    if (!listing) throw new ListingError("Annonce introuvable", 404);
+    if (changes.status === Status.AVAILABLE && listing.status !== Status.AVAILABLE) {
+      await checkActiveLimit(db, listing.sellerId);
+    }
+    return (await db.updateListing(id, changes))!;
+  });
 }

@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import type { AddressInfo } from "node:net";
 import type { Server } from "node:http";
 import express from "express";
+import { createBotRouter } from "../src/routes/bot.ts";
 import { createAdminRouter } from "../src/routes/admin.ts";
 import { createMyListingsRouter } from "../src/routes/myListings.ts";
 import { createPublicListingsRouter } from "../src/routes/publicListings.ts";
@@ -29,9 +30,11 @@ let alice: string;
 before(async () => {
   process.env.MAX_PRICE = "100";
   process.env.MAX_ACTIVE_LISTINGS = "1";
+  process.env.BOT_API_TOKEN = "test-token";
   admin = await openSession(db, "admin");
   alice = await openSession(db, "alice");
   server = express().use(express.json())
+    .use("/api/internal/bot", createBotRouter(db))
     .use("/api/annonces", createPublicListingsRouter(db))
     .use("/api/my/annonces", createMyListingsRouter(db))
     .use("/api/admin", createAdminRouter(db))
@@ -80,4 +83,22 @@ test("seul un admin suspend un vendeur et bloque la publication sur le site et l
   await assert.rejects(publish(db, "d2", input), /suspendu/);
   assert.equal((await call(path, "PATCH", admin, { suspended: false })).status, 200);
   assert.equal((await call("/my/annonces", "POST", alice, input)).status, 201);
+});
+
+test("le site et le bot partagent le quota en cas de publication simultanée", async () => {
+  const session = await openSession(db, "bob");
+  const existing = (await db.getListings()).find((listing) => listing.id === "chair")!;
+  await db.updateListing(existing.id, { status: "Vendu" });
+
+  const botRequest = (token: string) => fetch(base + "/internal/bot/publish", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ discordId: "d3", listing: input }),
+  });
+
+  assert.equal((await botRequest("invalid")).status, 401);
+  const responses = await Promise.all([call("/my/annonces", "POST", session, input), botRequest("test-token")]);
+  assert.equal(responses.filter((response) => response.ok).length, 1);
+  assert.equal(responses.filter((response) => response.status === 400).length, 1);
+  assert.equal((await db.getListings()).filter((l) => l.sellerId === "bob" && l.status === "Disponible").length, 1);
 });

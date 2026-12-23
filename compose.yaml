@@ -12,6 +12,7 @@ services:
     environment:
       <<: *storage
       PORT: "3000"
+      BOT_API_TOKEN: ${BOT_API_TOKEN:-}
       DISCORD_CLIENT_ID: ${DISCORD_CLIENT_ID:-}
       DISCORD_CLIENT_SECRET: ${DISCORD_CLIENT_SECRET:-}
       DISCORD_REDIRECT_URI: ${DISCORD_REDIRECT_URI:-http://localhost:5173/auth/callback}
@@ -45,6 +46,9 @@ services:
     build: ./backend
     image: projet-aaw-backend
     profiles: [discord]
+    depends_on:
+      backend:
+        condition: service_healthy
     init: true
     command: ["node", "src/bot/index.ts"]
     environment:
@@ -52,6 +56,8 @@ services:
       DISCORD_BOT_TOKEN: ${DISCORD_BOT_TOKEN:-}
       DISCORD_GUILD_ID: ${DISCORD_GUILD_ID:-}
       BOT_PREFIX: ${BOT_PREFIX:-}
+      BOT_API_URL: http://backend:3000
+      BOT_API_TOKEN: ${BOT_API_TOKEN:-}
     secrets:
       - google_credentials
     restart: unless-stopped

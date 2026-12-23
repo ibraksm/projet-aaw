@@ -3,7 +3,7 @@ import type { Response } from "express";
 import { requireAdmin, requireAuth } from "../middleware/auth.ts";
 import { Status } from "../models/index.ts";
 import type { Database } from "../services/database.ts";
-import { adminEditListing, ListingError } from "../services/listings.ts";
+import { adminEditListing, ListingError, setSellerSuspension } from "../services/listings.ts";
 
 export function createAdminRouter(db: Database) {
   const router = Router();
@@ -41,7 +41,7 @@ export function createAdminRouter(db: Database) {
       response.status(400).json({ error: "Le champ suspended doit être un booléen" });
       return;
     }
-    const user = await db.updateUser(request.params.id, { suspended });
+    const user = await setSellerSuspension(db, request.params.id, suspended);
     if (!user) {
       response.status(404).json({ error: "Utilisateur introuvable" });
       return;

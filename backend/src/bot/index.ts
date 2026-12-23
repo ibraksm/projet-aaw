@@ -4,9 +4,23 @@ import { Category, Condition, Status } from "../models/index.ts";
 import { db } from "../services/database.ts";
 import { env } from "../services/discord.ts";
 import { filterListings, ListingError } from "../services/listings.ts";
-import { markSold, publish, sellableListings } from "./actions.ts";
+import { sellableListings } from "./actions.ts";
 
 const prefix = env("BOT_PREFIX");
+const api = env("BOT_API_URL");
+const apiToken = env("BOT_API_TOKEN");
+
+async function writeListing(action: "publish" | "sold", payload: object): Promise<string> {
+  const response = await fetch(new URL(`/internal/bot/${action}`, api), {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiToken}` },
+    body: JSON.stringify(payload),
+    signal: AbortSignal.timeout(15_000),
+  });
+  const result = await response.json();
+  if (!response.ok) throw new ListingError(result.error ?? "Une erreur est survenue.", response.status);
+  return result.message;
+}
 const choices = (values: Record<string, string>) => Object.values(values).map((v) => ({ name: v, value: v }));
 
 interface Command {
@@ -43,12 +57,15 @@ const commands: Command[] = [
       .addStringOption((o) => o.setName("etat").setDescription("État").setRequired(true).addChoices(...choices(Condition)))
       .addStringOption((o) => o.setName("description").setDescription("Détails").setMaxLength(1000)),
     execute: ({ user, options }) =>
-      publish(db, user.id, {
-        title: options.getString("objet", true),
-        category: options.getString("categorie", true),
-        price: options.getNumber("prix", true),
-        condition: options.getString("etat", true),
-        description: options.getString("description") ?? "",
+      writeListing("publish", {
+        discordId: user.id,
+        listing: {
+          title: options.getString("objet", true),
+          category: options.getString("categorie", true),
+          price: options.getNumber("prix", true),
+          condition: options.getString("etat", true),
+          description: options.getString("description") ?? "",
+        },
       }),
   },
   {
@@ -56,7 +73,7 @@ const commands: Command[] = [
       .setName(`${prefix}-vendu`)
       .setDescription("Marquer une de vos annonces comme vendue")
       .addStringOption((o) => o.setName("annonce").setDescription("L'annonce vendue").setRequired(true).setAutocomplete(true)),
-    execute: ({ user, options }) => markSold(db, user.id, options.getString("annonce", true)),
+    execute: ({ user, options }) => writeListing("sold", { discordId: user.id, listingId: options.getString("annonce", true) }),
   },
 ];
 

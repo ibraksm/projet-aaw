@@ -23,7 +23,7 @@ Le site est sur [localhost:5173](http://localhost:5173). `FRONTEND_PORT` et `BAC
 
 ## Bot Discord
 
-Renseigner `DISCORD_BOT_TOKEN`, `DISCORD_GUILD_ID` et `BOT_PREFIX` dans le même `.env`. Inviter l’application Discord sur le serveur de test avec les accès `bot` et `applications.commands`, puis lancer le profil Discord.
+Renseigner `DISCORD_BOT_TOKEN`, `DISCORD_GUILD_ID` et `BOT_PREFIX` dans le même `.env`. Inviter l’application Discord sur le serveur de test avec les accès `bot` et `applications.commands`, puis définir `BOT_API_TOKEN` avec une valeur aléatoire dédiée obtenue par `openssl rand -hex 32`. Lancer le profil Discord.
 
 ```bash
 docker compose --profile discord up --build -d
@@ -40,7 +40,7 @@ Remplacer `abc` par le trigramme du groupe. Les commandes de modification néces
 
 ## Hébergement
 
-Sur l’hôte Docker, régler `APP_ENV=production` dans `.env` et définir `DISCORD_REDIRECT_URI` sur l’URL HTTPS publique suivie de `/auth/callback`. Ajouter la même URL dans l’application Discord. Configurer le proxy HTTPS de l’hôte pour envoyer les requêtes vers `127.0.0.1:5173` (ou `FRONTEND_PORT`). Le conteneur frontend sert les fichiers React et envoie les requêtes `/api/` vers Express sur le réseau interne.
+Sur l’hôte Docker, régler `APP_ENV=production` dans `.env` et définir `DISCORD_REDIRECT_URI` sur l’URL HTTPS publique suivie de `/auth/callback`. Ajouter la même URL dans l’application Discord. Configurer le proxy HTTPS de l’hôte pour envoyer les requêtes vers `127.0.0.1:5173` (ou `FRONTEND_PORT`). Lancer une seule instance du backend : elle applique le quota aux écritures du site et du bot avant de modifier le tableur. Le conteneur frontend sert les fichiers React et envoie les requêtes `/api/` vers Express sur le réseau interne.
 
 ```bash
 docker compose --profile discord up --build -d
