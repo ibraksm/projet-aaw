@@ -1,15 +1,12 @@
 import discord_logo from '../assets/Discord-Logo-White.svg';
+import { logIn } from '../auth';
 
 export default function LoginButton() {
-  function login() {
-    alert("Login")
-  }
-
   return (
     <>
-      <button className="login-button" onClick={login}>
+      <button className="login-button" onClick={logIn}>
         <span>Se connecter avec</span>
-        <img src={discord_logo} alt="" className='discord-logo'/>
+        <img src={discord_logo} alt="Discord" className='discord-logo'/>
       </button>
     </>
   )
