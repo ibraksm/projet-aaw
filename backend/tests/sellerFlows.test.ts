@@ -45,7 +45,7 @@ const call = (path: string, method = "GET", token = "", body?: object) =>
   fetch(base + path, {
     method,
     headers: { Cookie: `session=${token}`, "Content-Type": "application/json" },
-    body: body && JSON.stringify(body),
+    ...(body && { body: JSON.stringify(body) }),
   });
 
 test("le catalogue combine les filtres et masque les annonces en pause", async () => {
