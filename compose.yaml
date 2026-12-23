@@ -1,18 +1,31 @@
+x-storage: &storage
+  GOOGLE_SHEET_ID: ${GOOGLE_SHEET_ID:-}
+  GOOGLE_APPLICATION_CREDENTIALS: /run/secrets/google_credentials
+  MAX_PRICE: ${MAX_PRICE:-}
+  MAX_ACTIVE_LISTINGS: ${MAX_ACTIVE_LISTINGS:-}
+
 services:
   backend:
     build: ./backend
+    image: projet-aaw-backend
     init: true
     environment:
-      NODE_ENV: ${APP_ENV:-development}
+      <<: *storage
       PORT: "3000"
+      DISCORD_CLIENT_ID: ${DISCORD_CLIENT_ID:-}
+      DISCORD_CLIENT_SECRET: ${DISCORD_CLIENT_SECRET:-}
+      DISCORD_REDIRECT_URI: ${DISCORD_REDIRECT_URI:-http://localhost:5173/auth/callback}
+    secrets:
+      - google_credentials
     ports:
-      - "${BACKEND_PORT:-3000}:3000"
+      - "127.0.0.1:${BACKEND_PORT:-3000}:3000"
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(response => { if (!response.ok) process.exit(1) }).catch(() => process.exit(1))"]
       interval: 10s
       timeout: 3s
       retries: 3
       start_period: 5s
+    restart: unless-stopped
 
   frontend:
     build:
@@ -22,7 +35,27 @@ services:
     environment:
       BACKEND_URL: ${BACKEND_URL:-http://backend:3000}
     ports:
-      - "${FRONTEND_PORT:-5173}:5173"
+      - "127.0.0.1:${FRONTEND_PORT:-5173}:5173"
     depends_on:
       backend:
         condition: service_healthy
+    restart: unless-stopped
+
+  bot:
+    build: ./backend
+    image: projet-aaw-backend
+    profiles: [discord]
+    init: true
+    command: ["node", "src/bot/index.ts"]
+    environment:
+      <<: *storage
+      DISCORD_BOT_TOKEN: ${DISCORD_BOT_TOKEN:-}
+      DISCORD_GUILD_ID: ${DISCORD_GUILD_ID:-}
+      BOT_PREFIX: ${BOT_PREFIX:-}
+    secrets:
+      - google_credentials
+    restart: unless-stopped
+
+secrets:
+  google_credentials:
+    file: ${GOOGLE_CREDENTIALS_FILE:-./backend/google_credentials.json}
