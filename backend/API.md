@@ -28,6 +28,7 @@ Session : cookie `session` posé à la connexion. Erreurs : `{ "error": "message
 | `PATCH /api/admin/annonces/:id` | modifie n'importe quelle annonce |
 | `DELETE /api/admin/annonces/:id` | retire l'annonce (statut `Retiré`) |
 | `GET /api/admin/users` | `[{ id, username, role, suspended }]` |
+| `PATCH /api/admin/users/:id/suspension` | `{ "suspended": true }` suspend la publication et la modification sur le site et le bot, `false` réactive le vendeur |
 | `POST /api/admin/users/:id/logout` | invalide toutes ses sessions (site et bot) |
 
 ## Catalogue public

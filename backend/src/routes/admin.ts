@@ -35,6 +35,20 @@ export function createAdminRouter(db: Database) {
     response.json(users.map(({ id, username, role, suspended }) => ({ id, username, role, suspended })));
   });
 
+  router.patch("/users/:id/suspension", async (request, response) => {
+    const { suspended } = request.body ?? {};
+    if (typeof suspended !== "boolean") {
+      response.status(400).json({ error: "Le champ suspended doit être un booléen" });
+      return;
+    }
+    const user = await db.updateUser(request.params.id, { suspended });
+    if (!user) {
+      response.status(404).json({ error: "Utilisateur introuvable" });
+      return;
+    }
+    response.json({ id: user.id, username: user.username, role: user.role, suspended: user.suspended });
+  });
+
   router.post("/users/:id/logout", async (request, response) => {
     if (!(await db.getUserById(request.params.id))) {
       response.status(404).json({ error: "Utilisateur introuvable" });
