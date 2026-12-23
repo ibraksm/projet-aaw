@@ -27,3 +27,19 @@ button {
 .discord-logo {
     height: 1em;
 }
+
+main {
+    max-width: 32rem;
+    margin-inline: auto;
+    padding: 1rem;
+}
+
+.listing-form {
+    display: grid;
+    gap: 0.5rem;
+    margin-bottom: 2rem;
+}
+
+.listing-form label {
+    display: grid;
+}
