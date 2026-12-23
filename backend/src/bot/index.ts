@@ -1,9 +1,9 @@
 import { Client, Events, GatewayIntentBits, MessageFlags, SlashCommandBuilder } from "discord.js";
 import type { ChatInputCommandInteraction } from "discord.js";
-import { Category, Condition } from "../models/index.ts";
+import { Category, Condition, Status } from "../models/index.ts";
 import { db } from "../services/database.ts";
 import { env } from "../services/discord.ts";
-import { ListingError } from "../services/listings.ts";
+import { filterListings, ListingError } from "../services/listings.ts";
 import { markSold, publish, sellableListings } from "./actions.ts";
 
 const prefix = env("BOT_PREFIX");
@@ -15,6 +15,24 @@ interface Command {
 }
 
 const commands: Command[] = [
+  {
+    data: new SlashCommandBuilder()
+      .setName(`${prefix}-annonces`)
+      .setDescription("Consulter les annonces disponibles par catégorie")
+      .addStringOption((o) => o.setName("categorie").setDescription("Catégorie").setRequired(true).addChoices(...choices(Category))),
+    async execute({ options }) {
+      const category = options.getString("categorie", true);
+      const listings = await filterListings(db, { category, status: Status.AVAILABLE });
+      if (!listings.length) return "Aucune annonce disponible dans cette catégorie.";
+
+      const rows = listings.slice(0, 10).map(({ title, price }) => {
+        const name = title.replace(/\s+/g, " ").slice(0, 100);
+        return `• ${name} : ${price} €`;
+      });
+      if (listings.length > rows.length) rows.push(`Affichage de 10 annonces sur ${listings.length}.`);
+      return rows.join("\n");
+    },
+  },
   {
     data: new SlashCommandBuilder()
       .setName(`${prefix}-publier`)
@@ -42,11 +60,17 @@ const commands: Command[] = [
   },
 ];
 
-const client = new Client({ intents: [GatewayIntentBits.Guilds] });
+const client = new Client({ intents: [GatewayIntentBits.Guilds], allowedMentions: { parse: [] } });
 
 client.once(Events.ClientReady, async (ready) => {
-  await ready.application.commands.set(commands.map((c) => c.data.toJSON()), env("DISCORD_GUILD_ID"));
-  console.log(`Bot connecté : ${ready.user.tag}`);
+  try {
+    await ready.application.commands.set(commands.map((c) => c.data.toJSON()), env("DISCORD_GUILD_ID"));
+    console.log(`Bot connecté : ${ready.user.tag}`);
+  } catch (error) {
+    console.error(error);
+    await ready.destroy();
+    process.exitCode = 1;
+  }
 });
 
 client.on(Events.InteractionCreate, async (interaction) => {
