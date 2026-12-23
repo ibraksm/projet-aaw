@@ -6,7 +6,7 @@ export default function LoginButton() {
     <>
       <button className="login-button" onClick={logIn}>
         <span>Se connecter avec</span>
-        <img src={discord_logo} alt="" className='discord-logo'/>
+        <img src={discord_logo} alt="Discord" className='discord-logo'/>
       </button>
     </>
   )

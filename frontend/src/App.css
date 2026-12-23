@@ -1,6 +1,8 @@
 nav {
     display: flex;
     justify-content: space-around;
+    flex-wrap: wrap;
+    gap: 1rem;
     align-items: center;
     padding: 1rem;
 }
@@ -42,4 +44,11 @@ main {
 
 .listing-form label {
     display: grid;
+}
+
+
+.account-menu {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
 }
