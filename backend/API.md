@@ -27,3 +27,7 @@ Session : cookie `session` posé à la connexion. Erreurs : `{ "error": "message
 | `DELETE /api/admin/annonces/:id` | retire l'annonce (statut `Retiré`) |
 | `GET /api/admin/users` | `[{ id, username, role, suspended }]` |
 | `POST /api/admin/users/:id/logout` | invalide toutes ses sessions (site et bot) |
+
+## Catalogue public
+
+`GET /api/annonces` renvoie les annonces disponibles ou vendues. Les paramètres facultatifs `category`, `status`, `minPrice` et `maxPrice` se combinent. Les bornes de prix sont inclusives.

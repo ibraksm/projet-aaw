@@ -69,6 +69,32 @@ function parseFields(input: Record<string, unknown>) {
   return changes;
 }
 
+function priceBound(value: unknown, name: string) {
+  if (value === undefined) return undefined;
+  if (typeof value !== "string" || !value.trim() || !Number.isFinite(Number(value)) || Number(value) < 0) {
+    throw new ListingError(`${name} invalide`);
+  }
+  return Number(value);
+}
+
+export async function filterListings(db: Database, query: Record<string, unknown> = {}) {
+  const category = query.category === undefined ? undefined : oneOf(Category, query.category, "Catégorie");
+  const status = query.status === undefined ? undefined : oneOf(Status, query.status, "Statut");
+  const min = priceBound(query.minPrice, "Prix minimum");
+  const max = priceBound(query.maxPrice, "Prix maximum");
+  if (min !== undefined && max !== undefined && min > max) {
+    throw new ListingError("Le prix minimum dépasse le prix maximum");
+  }
+
+  return (await db.getListings()).filter((listing) =>
+    (listing.status === Status.AVAILABLE || listing.status === Status.SOLD) &&
+    (category === undefined || listing.category === category) &&
+    (status === undefined || listing.status === status) &&
+    (min === undefined || listing.price >= min) &&
+    (max === undefined || listing.price <= max),
+  );
+}
+
 export async function publishListing(db: Database, user: User, input: Record<keyof ListingFields, unknown>) {
   checkNotSuspended(user);
   const fields: ListingFields = {

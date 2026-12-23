@@ -2,6 +2,7 @@ import express from 'express';
 import { createAdminRouter } from './routes/admin.ts';
 import { createAuthRouter } from './routes/auth.ts';
 import { createMyListingsRouter } from './routes/myListings.ts';
+import { createPublicListingsRouter } from './routes/publicListings.ts';
 import { db } from './services/database.ts';
 
 const app = express();
@@ -13,6 +14,7 @@ app.get('/api/health', (_request, response) => {
 });
 
 app.use('/api/auth', createAuthRouter(db));
+app.use('/api/annonces', createPublicListingsRouter(db));
 app.use('/api/my/annonces', createMyListingsRouter(db));
 app.use('/api/admin', createAdminRouter(db));
 
