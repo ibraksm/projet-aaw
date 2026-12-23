@@ -48,3 +48,15 @@ test("Sessions : les tokens expirés ou révoqués sont refusés", async () => {
   assert.equal(await db.getValidSession("b"), undefined);
   assert.ok(await db.getValidSession("autre"));
 });
+
+test("Users : la suspension persiste sans modifier les autres champs", async () => {
+  const store = fakeStore({ Users: [["1", "Alice", "USER", "d1"], ["2", "Bob", "USER", "d2", false]] });
+  const db = createDatabase(store);
+
+  await db.updateUser("1", { suspended: true });
+
+  assert.deepEqual(await store.read("Users"), [
+    ["1", "Alice", "USER", "d1", true],
+    ["2", "Bob", "USER", "d2", false],
+  ]);
+});
