@@ -2,6 +2,8 @@ import Login from './pages/Login';
 import 'normalize.css'
 import './App.css'
 import ListingsLink from './components/ListingsLink';
+import Listings from './pages/Listings';
+import ListingDetail from './pages/ListingDetail';
 import { Link, Route, Routes } from 'react-router';
 import { useEffect, useState } from 'react';
 import { fetchCurrentUser, logOut } from './auth';
@@ -42,6 +44,8 @@ function App() {
       </nav>
       <Routes>
         <Route path="/connexion" element={<Login user={user} />} />
+        <Route path="/listings" element={<Listings />} />
+        <Route path="/listings/:id" element={<ListingDetail />} />
         <Route path="/admin/vendeurs" element={user?.role === "ADMIN"
           ? <SellerSuspensions key={user.id} />
           : <main><p>Cette page est réservée aux administrateurs.</p></main>} />
