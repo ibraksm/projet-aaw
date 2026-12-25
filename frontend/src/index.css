@@ -72,3 +72,37 @@ a {
   background-color: #f6e9eb;
   color: #a2122a;
 }
+
+/* footer de page (Footer.tsx) */
+.footer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  margin-top: 48px;
+  padding: 32px 16px;
+  background-color: #ffffff;
+  border-top: 3px solid #a2122a;
+  text-align: center;
+}
+
+.footer-logo {
+  height: 40px;
+  display: block;
+}
+
+.footer-links {
+  display: flex;
+  gap: 24px;
+  font-weight: 600;
+}
+
+.footer-links a:hover {
+  color: #a2122a;
+}
+
+.footer-copy {
+  margin: 0;
+  font-size: 14px;
+  color: #7a6a6d;
+}

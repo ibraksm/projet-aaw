@@ -35,7 +35,7 @@ function App() {
         <Route path="/modifier" element={<EditListings key={user?.id} />} />
         <Route path="/auth/callback" element={<AuthCallback onLogin={setUser} />} />
       </Routes>
-      <Footer></Footer>
+      <Footer/>
     </>
   )
 }
