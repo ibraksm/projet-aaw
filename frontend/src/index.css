@@ -40,3 +40,35 @@ a {
 .btn-white:hover {
   background-color: #f6e9eb;
 }
+
+/* barre de navigation (Header.tsx) */
+.navbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 32px;
+  background-color: #ffffff;
+  border-bottom: 1px solid #e8dcdc;
+}
+
+.logo {
+  height: 44px;
+  display: block;
+}
+
+.nav-links {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  font-weight: 600;
+}
+
+.nav-links a {
+  padding: 8px 14px;
+  border-radius: 6px;
+}
+
+.nav-links a:hover {
+  background-color: #f6e9eb;
+  color: #a2122a;
+}
