@@ -2,29 +2,27 @@ import { Link } from 'react-router';
 import { useEffect, useState } from 'react';
 import type { Listing } from '../listings';
 
-const [listings, setListings] = useState<Listing[]>([]);
-
-async function chargerAnnonces() {
-    try {
-      const res = await fetch('/api/annonces?status=Disponible');
-      if (res.ok) {
-        const data = await res.json();
-        setListings(data.slice(0, 3));
-      }
-    } 
-
-    catch {
-      setListings([]);
-    }
-}
-
-useEffect(() => {
-    chargerAnnonces();
-},[]);
-
 export default function Home() {
-    let contenuAnnonces;
+    
+    const [listings, setListings] = useState<Listing[]>([]);
 
+    useEffect(() => {
+        async function chargerAnnonces() {
+            try {
+                const res = await fetch('/api/annonces?status=Disponible');
+                if (res.ok) {
+                const data = await res.json();
+                setListings(data.slice(0, 3));
+                }
+            } 
+            catch {
+                setListings([]);
+            }
+        }   
+        chargerAnnonces();
+    }, []);
+
+    let contenuAnnonces;
     if (listings.length === 0) {
         contenuAnnonces = <p>Aucune annonce disponible pour le moment.</p>;
     } 
