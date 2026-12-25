@@ -16,12 +16,28 @@ export default function EditListings() {
     load().catch(() => setError('Impossible de charger vos annonces.'));
   }, []);
 
+  function retirerDeLaListe(id: string) {
+    if (!listings) {
+      return;
+    }
+
+    const nouvelleListe = [];
+    for (const item of listings) {
+      if (item.id !== id) {
+        nouvelleListe.push(item);
+      }
+    }
+    setListings(nouvelleListe);
+  }
+
   return (
     <main>
       <h2>Mes annonces</h2>
       {error && <p>{error}</p>}
       {listings?.length === 0 && <p>Vous n'avez aucune annonce.</p>}
-      {listings?.map((listing) => <EditListingForm key={listing.id} listing={listing} />)}
+      {listings?.map((listing) => (
+        <EditListingForm key={listing.id} listing={listing} onRemove={retirerDeLaListe} />
+      ))}
     </main>
   );
 }
