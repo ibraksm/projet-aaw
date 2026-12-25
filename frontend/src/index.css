@@ -1,0 +1,36 @@
+/* barre de filtres (Listings.tsx) */
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.filters select,
+.filters input {
+  padding: 8px 12px;
+  border: 1px solid #e8dcdc;
+  border-radius: 6px;
+  background-color: #ffffff;
+  font-size: 14px;
+}
+
+/* fiche détail d'une annonce (ListingDetail.tsx) */
+.detail-card {
+  margin-top: 16px;
+  padding: 24px;
+  background-color: #ffffff;
+  border: 1px solid #e8dcdc;
+  border-radius: 10px;
+}
+
+.detail-card h1 {
+  margin-top: 0;
+  color: #a2122a;
+}
+
+.detail-price {
+  font-size: 24px;
+  font-weight: 700;
+  color: #a2122a;
+}
