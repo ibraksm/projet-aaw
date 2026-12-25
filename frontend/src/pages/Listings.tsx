@@ -1,22 +1,46 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
+import { CATEGORIES } from '../listings';
 import type { Listing } from '../listings';
 
 export default function Listings() {
-  
+  const [searchParams] = useSearchParams();
+  const [category, setCategory] = useState(searchParams.get('category') || '');
+  const [status, setStatus] = useState('');
+  const [minPrice, setMinPrice] = useState('');
+  const [maxPrice, setMaxPrice] = useState('');
+
   const [listings, setListings] = useState<Listing[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
   useEffect(() => {
     async function chargerAnnonces() {
+      setError('');
+
+      const params = new URLSearchParams();
+      if (category !== '') {
+        params.set('category', category);
+      }
+      if (status !== '') {
+        params.set('status', status);
+      }
+      if (minPrice !== '') {
+        params.set('minPrice', minPrice);
+      }
+      if (maxPrice !== '') {
+        params.set('maxPrice', maxPrice);
+      }
+
       try {
-        const res = await fetch('/api/annonces');
+        const res = await fetch('/api/annonces?' + params.toString());
         if (res.ok) {
           const data = await res.json();
           setListings(data);
-        } else {
-          setError('Impossible de charger les annonces.');
+        } 
+        else {
+          const body = await res.json().catch(() => ({}));
+          setError(body.error || 'Impossible de charger les annonces.');
         }
       } 
       catch {
@@ -27,22 +51,19 @@ export default function Listings() {
     }
 
     chargerAnnonces();
-  }, []);
+  }, [category, status, minPrice, maxPrice]);
 
   let contenu;
-  
+
   if (loading) {
     contenu = <p>Chargement des annonces...</p>;
   } 
- 
   else if (error !== '') {
     contenu = <p>{error}</p>;
-  }
-  
+  } 
   else if (listings.length === 0) {
     contenu = <p>Aucune annonce trouvée.</p>;
   } 
-
   else {
     contenu = (
       <div className="cards">
@@ -60,6 +81,38 @@ export default function Listings() {
   return (
     <main className="home">
       <h1>Toutes les annonces</h1>
+
+      <div className="filters">
+        <select value={category} onChange={(e) => setCategory(e.target.value)}>
+          <option value="">Toutes les catégories</option>
+          {CATEGORIES.map((cat) => (
+            <option key={cat} value={cat}>{cat}</option>
+          ))}
+        </select>
+
+        <select value={status} onChange={(e) => setStatus(e.target.value)}>
+          <option value="">Tous les statuts</option>
+          <option value="Disponible">Disponible</option>
+          <option value="Vendu">Vendu</option>
+        </select>
+
+        <input
+          type="number"
+          min="0"
+          placeholder="Prix min (€)"
+          value={minPrice}
+          onChange={(e) => setMinPrice(e.target.value)}
+        />
+
+        <input
+          type="number"
+          min="0"
+          placeholder="Prix max (€)"
+          value={maxPrice}
+          onChange={(e) => setMaxPrice(e.target.value)}
+        />
+      </div>
+
       {contenu}
     </main>
   );
