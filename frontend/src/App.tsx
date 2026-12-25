@@ -1,8 +1,7 @@
 import Login from './pages/Login';
 import 'normalize.css'
 import './App.css'
-import Header from './components/Header';
-import Footer from './components/Footer';
+
 import { Route, Routes } from 'react-router';
 import { useEffect, useState } from 'react';
 import { fetchCurrentUser, logOut } from './auth';
@@ -10,6 +9,10 @@ import type { User } from './auth';
 import AuthCallback from './pages/AuthCallback';
 import EditListings from './pages/EditListings';
 import SellerSuspensions from './pages/SellerSuspensions';
+
+import Header from './components/Header';
+import Footer from './components/Footer';
+import Home from './pages/Home';
 
 function App() {
   const [user, setUser] = useState<User | null>(null);
@@ -28,6 +31,7 @@ function App() {
     <>
       <Header user={user} onLogOut={handleLogOut} />
       <Routes>
+        <Route path="/" element={<Home />} />
         <Route path="/connexion" element={<Login user={user} />} />
         <Route path="/admin/vendeurs" element={user?.role === "ADMIN"
           ? <SellerSuspensions key={user.id} />
