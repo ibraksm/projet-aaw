@@ -102,3 +102,17 @@ test("le site et le bot partagent le quota en cas de publication simultanée", a
   assert.equal(responses.filter((response) => response.status === 400).length, 1);
   assert.equal((await db.getListings()).filter((l) => l.sellerId === "bob" && l.status === "Disponible").length, 1);
 });
+
+test("GET /api/annonces/:id renvoie les détails avec le vendeur ou 404", async () => {
+  const ok = await call("/annonces/chair");
+  assert.equal(ok.status, 200);
+  const body = await ok.json();
+  assert.equal(body.title, "Chaise");
+  assert.equal(body.sellerUsername, "Bob");
+
+  const hidden = await call("/annonces/hidden");
+  assert.equal(hidden.status, 404);
+
+  const missing = await call("/annonces/inexistant");
+  assert.equal(missing.status, 404);
+});
