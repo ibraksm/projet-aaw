@@ -185,3 +185,28 @@ export async function adminEditListing(db: Database, id: string, input: Record<s
     return (await db.updateListing(id, changes))!;
   });
 }
+
+export async function getPublicListing(db: Database, id: string) {
+  const listing = await db.getListingById(id);
+
+  if (!listing) {
+    throw new ListingError("Annonce introuvable", 404);
+  }
+
+  // Si l'annonce n'est ni disponible ni vendue (En pause ou Retiré) -> erreur 404 aussi
+  if (listing.status !== Status.AVAILABLE && listing.status !== Status.SOLD) {
+    throw new ListingError("Annonce introuvable", 404);
+  }
+
+  const seller = await db.getUserById(listing.sellerId);
+  let sellerUsername = "Inconnu";
+  if (seller) {
+    sellerUsername = seller.username;
+  }
+
+  // On renvoie l'annonce avec le nom du vendeur en plus
+  return {
+    ...listing,
+    sellerUsername: sellerUsername,
+  };
+}
