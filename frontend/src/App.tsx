@@ -9,6 +9,7 @@ import type { User } from './auth';
 import AuthCallback from './pages/AuthCallback';
 import EditListings from './pages/EditListings';
 import SellerSuspensions from './pages/SellerSuspensions';
+import AdminListings from './pages/AdminListings';
 
 function App() {
   const [user, setUser] = useState<User | null>(null);
@@ -31,6 +32,7 @@ function App() {
         <ListingsLink />
         {user && <Link to="/modifier">Modifier</Link>}
         {user?.role === "ADMIN" && <Link to="/admin/vendeurs">Vendeurs</Link>}
+        {user?.role === "ADMIN" && <Link to="/admin/annonces">Annonces (admin)</Link>}
         {user ? (
           <div className="account-menu">
             <span>{user.username}</span>
@@ -44,6 +46,9 @@ function App() {
         <Route path="/connexion" element={<Login user={user} />} />
         <Route path="/admin/vendeurs" element={user?.role === "ADMIN"
           ? <SellerSuspensions key={user.id} />
+          : <main><p>Cette page est réservée aux administrateurs.</p></main>} />
+        <Route path="/admin/annonces" element={user?.role === "ADMIN"
+          ? <AdminListings key={user.id} />
           : <main><p>Cette page est réservée aux administrateurs.</p></main>} />
         <Route path="/modifier" element={<EditListings key={user?.id} />} />
         <Route path="/auth/callback" element={<AuthCallback onLogin={setUser} />} />
