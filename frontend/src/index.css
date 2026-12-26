@@ -1,0 +1,63 @@
+/* espace vendeur et pages admin */
+.admin-page {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 24px;
+}
+
+.admin-card {
+  padding: 16px;
+  margin-bottom: 16px;
+  background-color: #ffffff;
+  border: 1px solid #e8dcdc;
+  border-radius: 8px;
+}
+
+.admin-card h3 {
+  margin-top: 0;
+  color: #a2122a;
+}
+
+.admin-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.publish-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+  margin-bottom: 24px;
+  background-color: #ffffff;
+  border: 1px solid #e8dcdc;
+  border-radius: 8px;
+}
+
+.publish-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.publish-form input,
+.publish-form textarea,
+.publish-form select {
+  padding: 8px;
+  border: 1px solid #e8dcdc;
+  border-radius: 6px;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  background-color: #ffffff;
+}
+
+th,
+td {
+  padding: 10px;
+  border: 1px solid #e8dcdc;
+  text-align: left;
+}
