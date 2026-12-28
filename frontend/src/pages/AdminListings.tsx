@@ -137,7 +137,7 @@ export default function AdminListings() {
     contenu = <p>Chargement des annonces...</p>;
   }
   else if (listings.length === 0) {
-    contenu = <p>Aucune annonce.</p>;
+    contenu = error === '' ? <p>Aucune annonce.</p> : null;
   }
   else {
     contenu = (
