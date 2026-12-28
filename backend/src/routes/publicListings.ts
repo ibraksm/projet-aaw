@@ -8,9 +8,7 @@ export function createPublicListingsRouter(db: Database) {
   router.get("/", async (request, response) => {
     try {
       response.json(await filterListings(db, request.query));
-    } 
-    
-    catch (error) {
+    } catch (error) {
       if (!(error instanceof ListingError)) throw error;
       response.status(error.status).json({ error: error.message });
     }
@@ -20,9 +18,7 @@ export function createPublicListingsRouter(db: Database) {
     try {
       const listing = await getPublicListing(db, request.params.id);
       response.json(listing);
-    } 
-    
-    catch (error) {
+    } catch (error) {
       if (!(error instanceof ListingError)) throw error;
       response.status(error.status).json({ error: error.message });
     }
