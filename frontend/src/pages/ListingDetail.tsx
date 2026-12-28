@@ -59,7 +59,7 @@ export default function ListingDetail() {
           <p><strong>Catégorie:</strong> {listing.category}</p>
           <p><strong>État:</strong> {listing.condition}</p>
           <p><strong>Statut:</strong> {listing.status}</p>
-          <p><strong>Vendeu:</strong> {listing.sellerUsername}</p>
+          <p><strong>Vendeur:</strong> {listing.sellerUsername}</p>
           <p><strong>Dernière mise à jour:</strong> {dateMaj}</p>
 
           {listing.description !== '' && (
