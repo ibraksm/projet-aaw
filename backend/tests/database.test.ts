@@ -60,3 +60,17 @@ test("Users : la suspension persiste sans modifier les autres champs", async () 
     ["2", "Bob", "USER", "d2", false],
   ]);
 });
+
+test("les lectures sont groupées quelques secondes et une écriture vide le cache", async () => {
+  const store = fakeStore({ Users: [["u1", "alice", "USER", "d1", false]] });
+  let reads = 0;
+  const read = store.read;
+  store.read = (table) => (reads++, read(table));
+  const db = createDatabase(store, 60_000);
+
+  await Promise.all([db.getUsers(), db.getUserById("u1"), db.getUsers()]);
+  assert.equal(reads, 1);
+
+  await db.updateUser("u1", { suspended: true });
+  assert.equal((await db.getUserById("u1"))?.suspended, true);
+});
