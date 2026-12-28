@@ -15,6 +15,8 @@ export default function Listings() {
   const [error, setError] = useState('');
 
   useEffect(() => {
+    const controller = new AbortController();
+
     async function chargerAnnonces() {
       setError('');
 
@@ -33,7 +35,7 @@ export default function Listings() {
       }
 
       try {
-        const res = await fetch('/api/annonces?' + params.toString());
+        const res = await fetch('/api/annonces?' + params.toString(), { signal: controller.signal });
         if (res.ok) {
           const data = await res.json();
           setListings(data);
@@ -44,13 +46,22 @@ export default function Listings() {
         }
       } 
       catch {
+        if (controller.signal.aborted) {
+          return;
+        }
         setError('Impossible de charger les annonces.');
       }
 
       setLoading(false);
     }
 
-    chargerAnnonces();
+    // Délai pour ne pas lancer une requête à chaque chiffre tapé ; le nettoyage annule la requête périmée.
+    const timer = setTimeout(chargerAnnonces, 300);
+
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
   }, [category, status, minPrice, maxPrice]);
 
   let contenu;
