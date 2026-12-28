@@ -34,3 +34,5 @@ Session : cookie `session` posé à la connexion. Erreurs : `{ "error": "message
 ## Catalogue public
 
 `GET /api/annonces` renvoie les annonces disponibles ou vendues. Les paramètres facultatifs `category`, `status`, `minPrice` et `maxPrice` se combinent. Les bornes de prix sont inclusives.
+
+`GET /api/annonces/:id` renvoie les détails d'une annonce publique avec `sellerUsername` et `updatedAt`, ou `404` si elle est introuvable, en pause ou retirée.
