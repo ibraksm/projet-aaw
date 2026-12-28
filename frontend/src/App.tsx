@@ -1,8 +1,9 @@
 import Login from './pages/Login';
 import 'normalize.css'
 import './App.css'
-
 import { Route, Routes } from 'react-router';
+import Listings from './pages/Listings';
+import ListingDetail from './pages/ListingDetail';
 import { useEffect, useState } from 'react';
 import { fetchCurrentUser, logOut } from './auth';
 import type { User } from './auth';
@@ -33,6 +34,8 @@ function App() {
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/connexion" element={<Login user={user} />} />
+        <Route path="/listings" element={<Listings />} />
+        <Route path="/listings/:id" element={<ListingDetail />} />
         <Route path="/admin/vendeurs" element={user?.role === "ADMIN"
           ? <SellerSuspensions key={user.id} />
           : <main><p>Cette page est réservée aux administrateurs.</p></main>} />
