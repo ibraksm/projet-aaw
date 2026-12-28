@@ -109,10 +109,25 @@ test("GET /api/annonces/:id renvoie les détails avec le vendeur ou 404", async 
   const body = await ok.json();
   assert.equal(body.title, "Chaise");
   assert.equal(body.sellerUsername, "Bob");
+  assert.equal("sellerId" in body, false);
 
   const hidden = await call("/annonces/hidden");
   assert.equal(hidden.status, 404);
 
   const missing = await call("/annonces/inexistant");
   assert.equal(missing.status, 404);
+});
+
+test("GET /api/annonces/:id expose les annonces vendues, masque les autres et tolère un vendeur absent", async () => {
+  assert.equal((await call("/annonces/book")).status, 200);
+
+  for (const status of ["En pause", "Retiré"] as const) {
+    const { id } = await db.createListing({ category: "Livre", title: status, description: "", price: 1, condition: "Neuf", sellerId: "bob" });
+    await db.updateListing(id, { status });
+    assert.equal((await call(`/annonces/${id}`)).status, 404, status);
+  }
+
+  const orphan = await db.createListing({ category: "Livre", title: "Orphelin", description: "", price: 1, condition: "Neuf", sellerId: "parti" });
+  const body = await (await call(`/annonces/${orphan.id}`)).json();
+  assert.equal(body.sellerUsername, "Inconnu");
 });
