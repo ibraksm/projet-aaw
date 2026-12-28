@@ -72,18 +72,7 @@ export default function AdminListings() {
 
       if (res.ok) {
         const updated = await res.json();
-        const nouvelleListe = [];
-
-        for (const item of listings) {
-          if (item.id === id) {
-            nouvelleListe.push(updated);
-          }
-          else {
-            nouvelleListe.push(item);
-          }
-        }
-
-        setListings(nouvelleListe);
+        setListings(listings.map((item) => (item.id === id ? updated : item)));
         setEditingId('');
         setMessage('Annonce modifiée.');
       }
@@ -108,18 +97,7 @@ export default function AdminListings() {
 
       if (res.ok) {
         const updated = await res.json();
-        const nouvelleListe = [];
-
-        for (const item of listings) {
-          if (item.id === id) {
-            nouvelleListe.push(updated);
-          }
-          else {
-            nouvelleListe.push(item);
-          }
-        }
-
-        setListings(nouvelleListe);
+        setListings(listings.map((item) => (item.id === id ? updated : item)));
         setMessage('Annonce retirée.');
       }
       else {

@@ -44,15 +44,7 @@ export default function EditListings() {
 
       if (response.ok) {
         const nouvelle = await response.json();
-        const nouvelleListe = [nouvelle];
-
-        if (listings) {
-          for (const item of listings) {
-            nouvelleListe.push(item);
-          }
-        }
-
-        setListings(nouvelleListe);
+        setListings([nouvelle, ...(listings ?? [])]);
         setTitle('');
         setDescription('');
         setPrice('');
@@ -73,13 +65,7 @@ export default function EditListings() {
       return;
     }
 
-    const nouvelleListe = [];
-    for (const item of listings) {
-      if (item.id !== id) {
-        nouvelleListe.push(item);
-      }
-    }
-    setListings(nouvelleListe);
+    setListings(listings.filter((item) => item.id !== id));
   }
 
   return (
