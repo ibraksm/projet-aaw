@@ -16,8 +16,11 @@ export default function ListingDetail() {
           const data = await res.json();
           setListing(data);
         } 
-        else {
+        else if (res.status === 404) {
           setError('Annonce introuvable.');
+        }
+        else {
+          setError('Impossible de charger cette annonce, réessayez dans un instant.');
         }
       } 
       catch {
