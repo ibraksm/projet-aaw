@@ -42,6 +42,7 @@ export default function Header(props: HeaderProps) {
         <ListingsLink />
         {user !== null && <Link to="/modifier">Modifier</Link>}
         {user !== null && user.role === 'ADMIN' && (<Link to="/admin/vendeurs">Vendeurs</Link>)}
+        {user !== null && user.role === 'ADMIN' && (<Link to="/admin/annonces">Annonces (admin)</Link>)}
       </div>
 
       {zoneCompte}

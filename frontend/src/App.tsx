@@ -10,6 +10,7 @@ import type { User } from './auth';
 import AuthCallback from './pages/AuthCallback';
 import EditListings from './pages/EditListings';
 import SellerSuspensions from './pages/SellerSuspensions';
+import AdminListings from './pages/AdminListings';
 
 import Header from './components/Header';
 import Footer from './components/Footer';
@@ -38,6 +39,9 @@ function App() {
         <Route path="/listings/:id" element={<ListingDetail />} />
         <Route path="/admin/vendeurs" element={user?.role === "ADMIN"
           ? <SellerSuspensions key={user.id} />
+          : <main><p>Cette page est réservée aux administrateurs.</p></main>} />
+        <Route path="/admin/annonces" element={user?.role === "ADMIN"
+          ? <AdminListings key={user.id} />
           : <main><p>Cette page est réservée aux administrateurs.</p></main>} />
         <Route path="/modifier" element={<EditListings key={user?.id} />} />
         <Route path="/auth/callback" element={<AuthCallback onLogin={setUser} />} />

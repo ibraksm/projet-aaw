@@ -14,8 +14,26 @@ function Select({ label, name, options, value }: { label: string; name: string; 
   );
 }
 
-export default function EditListingForm({ listing }: { listing: Listing }) {
+export default function EditListingForm({ listing, onRemove }: { listing: Listing; onRemove: (id: string) => void }) {
   const [message, setMessage] = useState('');
+
+  async function retirer() {
+    try {
+      const response = await fetch(`/api/my/annonces/${listing.id}`, {
+        method: 'DELETE',
+      });
+
+      if (response.ok) {
+        onRemove(listing.id);
+      }
+      else {
+        setMessage('Impossible de retirer cette annonce.');
+      }
+    }
+    catch {
+      setMessage('Impossible de retirer cette annonce.');
+    }
+  }
 
   async function save(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -46,7 +64,10 @@ export default function EditListingForm({ listing }: { listing: Listing }) {
       <Select label="Catégorie" name="category" options={CATEGORIES} value={listing.category} />
       <Select label="État" name="condition" options={CONDITIONS} value={listing.condition} />
       <Select label="Statut" name="status" options={STATUSES} value={listing.status} />
-      <button type="submit">Enregistrer</button>
+      <div className="admin-actions">
+        <button type="submit">Enregistrer</button>
+        <button type="button" onClick={retirer}>Retirer</button>
+      </div>
       <p role="status">{message}</p>
     </form>
   );
