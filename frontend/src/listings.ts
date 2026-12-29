@@ -10,4 +10,6 @@ export interface Listing {
   price: number;
   condition: string;
   status: string;
+  updatedAt: string;
+  sellerUsername?: string;
 }

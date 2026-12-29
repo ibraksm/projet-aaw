@@ -1,14 +1,20 @@
 import Login from './pages/Login';
 import 'normalize.css'
 import './App.css'
-import ListingsLink from './components/ListingsLink';
-import { Link, Route, Routes } from 'react-router';
+import { Route, Routes } from 'react-router';
+import Listings from './pages/Listings';
+import ListingDetail from './pages/ListingDetail';
 import { useEffect, useState } from 'react';
 import { fetchCurrentUser, logOut } from './auth';
 import type { User } from './auth';
 import AuthCallback from './pages/AuthCallback';
 import EditListings from './pages/EditListings';
 import SellerSuspensions from './pages/SellerSuspensions';
+import AdminListings from './pages/AdminListings';
+
+import Header from './components/Header';
+import Footer from './components/Footer';
+import Home from './pages/Home';
 
 function App() {
   const [user, setUser] = useState<User | null>(null);
@@ -25,29 +31,22 @@ function App() {
 
   return (
     <>
-      <nav aria-label="Menu principal">
-        <h1>Troc et vente entre étudiants</h1>
-        <Link to="/">Accueil</Link>
-        <ListingsLink />
-        {user && <Link to="/modifier">Modifier</Link>}
-        {user?.role === "ADMIN" && <Link to="/admin/vendeurs">Vendeurs</Link>}
-        {user ? (
-          <div className="account-menu">
-            <span>{user.username}</span>
-            <button onClick={handleLogOut}>Se déconnecter</button>
-          </div>
-        ) : (
-          <Link to="/connexion">Connexion</Link>
-        )}
-      </nav>
+      <Header user={user} onLogOut={handleLogOut} />
       <Routes>
+        <Route path="/" element={<Home />} />
         <Route path="/connexion" element={<Login user={user} />} />
+        <Route path="/listings" element={<Listings />} />
+        <Route path="/listings/:id" element={<ListingDetail />} />
         <Route path="/admin/vendeurs" element={user?.role === "ADMIN"
           ? <SellerSuspensions key={user.id} />
+          : <main><p>Cette page est réservée aux administrateurs.</p></main>} />
+        <Route path="/admin/annonces" element={user?.role === "ADMIN"
+          ? <AdminListings key={user.id} />
           : <main><p>Cette page est réservée aux administrateurs.</p></main>} />
         <Route path="/modifier" element={<EditListings key={user?.id} />} />
         <Route path="/auth/callback" element={<AuthCallback onLogin={setUser} />} />
       </Routes>
+      <Footer/>
     </>
   )
 }

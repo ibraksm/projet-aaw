@@ -9,6 +9,7 @@ export default function SellerSuspensions() {
   const [sellers, setSellers] = useState<Seller[] | null>(null);
   const [pending, setPending] = useState<string | null>(null);
   const [error, setError] = useState('');
+  const [message, setMessage] = useState('');
 
   useEffect(() => {
     const controller = new AbortController();
@@ -44,10 +45,32 @@ export default function SellerSuspensions() {
     }
   }
 
+  async function deconnecter(seller: Seller) {
+    setError('');
+    setMessage('');
+
+    try {
+      const response = await fetch(`/api/admin/users/${seller.id}/logout`, {
+        method: 'POST',
+      });
+
+      if (response.ok) {
+        setMessage(seller.username + ' a été déconnecté.');
+      }
+      else {
+        setError('Erreur lors de la déconnexion.');
+      }
+    }
+    catch {
+      setError('Erreur lors de la déconnexion.');
+    }
+  }
+
   return (
     <main>
       <h2>Suspension des vendeurs</h2>
       {error && <p role="alert">{error}</p>}
+      {message !== '' && <p>{message}</p>}
       {!sellers && !error && <p role="status">Chargement…</p>}
       {sellers?.length === 0 && <p>Aucun vendeur.</p>}
       {!!sellers?.length && (
@@ -59,9 +82,14 @@ export default function SellerSuspensions() {
                 <th scope="row">{seller.username}</th>
                 <td>{seller.suspended ? 'Suspendu' : 'Actif'}</td>
                 <td>
-                  <button disabled={pending !== null} onClick={() => void toggle(seller)}>
-                    {seller.suspended ? 'Réactiver' : 'Suspendre'}
-                  </button>
+                  <div className="admin-actions">
+                    <button disabled={pending !== null} onClick={() => void toggle(seller)}>
+                      {seller.suspended ? 'Réactiver' : 'Suspendre'}
+                    </button>
+                    <button disabled={pending !== null} onClick={() => deconnecter(seller)}>
+                      Déconnecter
+                    </button>
+                  </div>
                 </td>
               </tr>
             ))}

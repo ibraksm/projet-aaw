@@ -52,24 +52,49 @@ const sessions: Mapping<Session> = {
 
 const isLive = (s: Session) => Date.parse(s.expiresAt) > Date.now();
 
-export function createDatabase(store: SheetStore) {
+// L'API Google Sheets limite les lectures par minute : les lectures de consultation sont gardées quelques secondes.
+// Une seule instance du backend écrit dans le tableur, et chaque écriture vide le cache de sa table.
+const READ_CACHE_MS = 5000;
+
+export function createDatabase(store: SheetStore, cacheMs = READ_CACHE_MS) {
+  const cache = new Map<string, { at: number; rows: Promise<Cell[][]> }>();
+
+  function cachedRead(name: string) {
+    const hit = cache.get(name);
+    if (hit && Date.now() - hit.at < cacheMs) return hit.rows;
+    const rows = store.read(name);
+    cache.set(name, { at: Date.now(), rows });
+    rows.catch(() => cache.delete(name));
+    return rows;
+  }
+
   async function all<T>(table: Mapping<T>): Promise<T[]> {
-    const rows = await store.read(table.name);
+    const rows = await cachedRead(table.name);
     return rows.filter((row) => text(row[0]) !== "").map(table.fromRow);
   }
 
   async function insert<T>(table: Mapping<T>, item: T): Promise<T> {
-    await store.append(table.name, table.toRow(item));
+    cache.delete(table.name);
+    try {
+      await store.append(table.name, table.toRow(item));
+    } finally {
+      cache.delete(table.name);
+    }
     return item;
   }
 
   async function patch<T>(table: Mapping<T>, matches: (item: T) => boolean, changes: Partial<NoInfer<T>>): Promise<T | undefined> {
+    cache.delete(table.name);
     const rows = await store.read(table.name);
     const index = rows.findIndex((row) => text(row[0]) !== "" && matches(table.fromRow(row)));
     if (index === -1) return undefined;
 
     const updated = { ...table.fromRow(rows[index]!), ...changes };
-    await store.update(table.name, index, table.toRow(updated));
+    try {
+      await store.update(table.name, index, table.toRow(updated));
+    } finally {
+      cache.delete(table.name);
+    }
     return updated;
   }
 

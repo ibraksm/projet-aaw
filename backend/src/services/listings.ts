@@ -87,6 +87,11 @@ function priceBound(value: unknown, name: string) {
   return Number(value);
 }
 
+const isPublic = (listing: Listing) => listing.status === Status.AVAILABLE || listing.status === Status.SOLD;
+
+// L'identifiant interne du vendeur ne sort pas de l'API publique.
+const withoutSeller = ({ sellerId: _sellerId, ...rest }: Listing) => rest;
+
 export async function filterListings(db: Database, query: Record<string, unknown> = {}) {
   const category = query.category === undefined ? undefined : oneOf(Category, query.category, "Catégorie");
   const status = query.status === undefined ? undefined : oneOf(Status, query.status, "Statut");
@@ -97,12 +102,12 @@ export async function filterListings(db: Database, query: Record<string, unknown
   }
 
   return (await db.getListings()).filter((listing) =>
-    (listing.status === Status.AVAILABLE || listing.status === Status.SOLD) &&
+    isPublic(listing) &&
     (category === undefined || listing.category === category) &&
     (status === undefined || listing.status === status) &&
     (min === undefined || listing.price >= min) &&
     (max === undefined || listing.price <= max),
-  );
+  ).map(withoutSeller);
 }
 
 // Le quota et la mise à jour du tableur doivent passer ensemble, sur le site comme sur le bot.
@@ -184,4 +189,14 @@ export async function adminEditListing(db: Database, id: string, input: Record<s
     }
     return (await db.updateListing(id, changes))!;
   });
+}
+
+export async function getPublicListing(db: Database, id: string) {
+  const listing = await db.getListingById(id);
+  if (!listing || !isPublic(listing)) {
+    throw new ListingError("Annonce introuvable", 404);
+  }
+
+  const seller = await db.getUserById(listing.sellerId);
+  return { ...withoutSeller(listing), sellerUsername: seller?.username ?? "Inconnu" };
 }
